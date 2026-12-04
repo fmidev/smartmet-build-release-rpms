@@ -29,6 +29,11 @@
          "private" : 0,
          "repo" : "smartmet-gdb"
       },
+      "smartmet-layer-editor" : {
+         "noarch" : 1,
+         "private" : 0,
+         "repo" : "smartmet-layer-editor"
+      },
       "smartmet-monitor" : {
          "private" : 0,
          "repo" : "smartmet-monitor"
