@@ -12,6 +12,7 @@ Finally:
 * all build or install log files are archived and added as build artifact
 * all build RPM packages are added as build artifact in form of a single tar archived
 * RPM packages are uploaded to smartmet-open-beta in case that there were no errors. Failure to build one on more packages prevents upload. User may decide in this to download tar archive with all successfully built RPM packages from build artifacts and put them in smartmet-open manually if needed
+* RPM packages of modules flagged `"noarch": 1` in `smartbuild.json` (test data, Node.js tools) are exported to `rhel/noarch` and uploaded once, from the RHEL 8 job, to the RHEL version independent repository https://download.fmi.fi/smartmet-open/rhel/noarch through `$NOARCH_UPLOAD_HOST` (a CircleCI project variable, like `$RHEL<N>_BETA_UPLOAD_HOST`). The other jobs build them too but do not upload them.
 
 Possible error cases:
 * release and revision of newest packages from smartmet-open or smartmet-open-beta is newer than version from SPEC file : perhaps Git push missing
