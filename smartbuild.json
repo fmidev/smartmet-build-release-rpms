@@ -13,6 +13,11 @@
       "smartmet-webmon" : 1
    },
    "modules" : {
+      "smartmet-config-editor" : {
+         "noarch" : 1,
+         "private" : 0,
+         "repo" : "smartmet-config-editor"
+      },
       "smartmet-cropper" : {
          "private" : 0,
          "repo" : "smartmet-cropper"
