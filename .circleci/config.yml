@@ -1,4 +1,14 @@
 version: 2.1
+
+parameters:
+  # Set when triggering the pipeline manually to build and upload RPMs without running the
+  # smoke test. Useful for ABI breaking changes: smartmetd is expected to fail until all
+  # dependent packages are rebuilt, but the packages built so far are still needed in the
+  # repository to build (and to test) the ones which depend on them.
+  skip_smoke_test:
+    type: boolean
+    default: false
+
 jobs:
   build:
     parameters:
@@ -27,9 +37,18 @@ jobs:
           command: |
              mkdir -p workspace/export/smartmet-open/rhel/<< parameters.rhel >> workspace/log
              smartbuild --config smartbuild.json --builddep --recursive --local --release-rpms --separate-logs --branch master:main
-      - run:
-          name: Smoke test smartmetd with installed plugins and engines
-          command: ./smoke-test.sh
+      - unless:
+          condition: << pipeline.parameters.skip_smoke_test >>
+          steps:
+            - run:
+                name: Smoke test smartmetd with installed plugins and engines
+                command: ./smoke-test.sh
+      - when:
+          condition: << pipeline.parameters.skip_smoke_test >>
+          steps:
+            - run:
+                name: Smoke test skipped (pipeline parameter skip_smoke_test)
+                command: echo "Smoke test skipped as requested by pipeline parameter skip_smoke_test"
       - run:
           name: Archive newly built RPM packages and build/install related log files
           command: ./archive-files.sh
@@ -60,10 +79,14 @@ jobs:
 
 workflows:
   build-release-rpms:
+    # Run from the schedule or when the pipeline is triggered manually (from the web UI or API)
     when:
-        and:
-          - equal [ scheduled_pipeline, << pipeline.trigger_source >> ]
-          - equal [ "release-rpm-build", << pipeline.schedule.name >> ]
+        or:
+          - and:
+              - equal [ scheduled_pipeline, << pipeline.trigger_source >> ]
+              - equal [ "release-rpm-build", << pipeline.schedule.name >> ]
+          - equal [ api, << pipeline.trigger_source >> ]
+          - << pipeline.parameters.skip_smoke_test >>
     jobs:
       - build:
           name: build-rhel8
