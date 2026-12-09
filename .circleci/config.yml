@@ -9,12 +9,6 @@ jobs:
       upload_dirs:
         type: string
         default: "beta"
-      upload_noarch:
-        type: boolean
-        default: false
-        description: >
-          Upload the modules flagged noarch in smartbuild.json (exported to rhel/noarch) to
-          $NOARCH_UPLOAD_HOST. One job only: the same RPM serves every RHEL version.
     docker:
       - image: << parameters.image >>
     resource_class: xlarge
@@ -47,8 +41,11 @@ jobs:
           name: Upload RPMs for download.fmi.fi
           command: |
              ok=true;
-             for dir in << parameters.upload_dirs >> ; do
+             # Modules flagged noarch in smartbuild.json are exported to rhel/noarch. They are
+             # published in the beta repository of each RHEL version like everything else.
+             for dir in << parameters.upload_dirs >> noarch ; do
                   path=workspace/export/smartmet-open/rhel/<< parameters.rhel >>/$dir
+                  test "$dir" = noarch && path=workspace/export/smartmet-open/rhel/noarch
                   test -d $path || continue
                   for rpm in $(find $path -name '*.rpm'); do
                       if curl --show-error -u $FMI_RPM_API_USER:$FMI_RPM_API_PASS -F file=@$rpm https://$RHEL<< parameters.rhel >>_BETA_UPLOAD_HOST/api/upload ; then
@@ -60,28 +57,6 @@ jobs:
                   done
              done
              $ok
-      - when:
-          condition: << parameters.upload_noarch >>
-          steps:
-            - run:
-                name: Upload noarch RPMs for download.fmi.fi (rhel/noarch)
-                command: |
-                   path=workspace/export/smartmet-open/rhel/noarch
-                   rpms=$(test -d $path && find $path -name '*.rpm')
-                   test -n "$rpms" || { echo "No noarch RPMs to upload"; exit 0; }
-                   if test -z "$NOARCH_UPLOAD_HOST"; then
-                       echo "NOARCH_UPLOAD_HOST is not set: cannot upload"; echo "$rpms"; exit 1
-                   fi
-                   ok=true
-                   for rpm in $rpms; do
-                       if curl --show-error -u $FMI_RPM_API_USER:$FMI_RPM_API_PASS -F file=@$rpm https://$NOARCH_UPLOAD_HOST/api/upload ; then
-                           echo "Uploaded $(basename $rpm) to rhel/noarch"
-                       else
-                           echo "Failed to upload $(basename $rpm) to rhel/noarch"
-                           ok=false
-                       fi
-                   done
-                   $ok
 
 workflows:
   build-release-rpms:
@@ -94,7 +69,6 @@ workflows:
           name: build-rhel8
           image: quay.io/fmi/smartmet-cibase-8:latest
           rhel: "8"
-          upload_noarch: true
       - build:
           name: build-rhel9
           image: quay.io/fmi/smartmet-cibase-9:latest
