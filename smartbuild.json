@@ -87,6 +87,10 @@
          "private" : 0,
          "repo" : "smartmet-plugin-q3"
       },
+      "smartmet-plugin-radon" : {
+         "private" : 0,
+         "repo" : "smartmet-plugin-radon"
+      },
       "smartmet-plugin-textgen" : {
          "private" : 0,
          "repo" : "smartmet-plugin-textgen"
